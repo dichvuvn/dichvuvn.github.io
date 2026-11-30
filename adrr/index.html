@@ -26,11 +26,6 @@
         <input type="text" id="source_phone" class="input-source" placeholder="Ví dụ: 0912345678">
     </div>
 
-    <div class="form-group">
-        <label>Địa chỉ <span style="color:#aaa">(tuỳ chọn)</span></label>
-        <input type="text" id="source_address" class="input-source" placeholder="Ví dụ: 33/11 Cống Trải, Phường Phú Thạnh, Quận Tân Phú, TP. HCM">
-    </div>
-
     <button class="btn-main" onclick="buildNote()">Tạo Ghi Chú</button>
 
     <div class="section-title">Kết Quả</div>
@@ -52,7 +47,7 @@
     </div>
 
     <div class="form-group result-block">
-        <label>Ghi chú đầy đủ (địa chỉ + SĐT dòng dưới):</label>
+        <label>Danh sách biến thể SĐT (đối chiếu):</label>
         <div class="input-group">
             <textarea id="res_full" class="has-btn" readonly rows="4" style="font-size:16px; line-height:1.5; color:#222;"></textarea>
             <button class="btn-copy" onclick="copyText('res_full')">Copy</button>

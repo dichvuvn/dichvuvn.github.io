@@ -16,21 +16,73 @@ function formatPhone(raw) {
     return d; // độ dài khác: trả về số nguyên, người dùng tự kiểm
 }
 
-// Địa chỉ sạch: gộp khoảng trắng, đúng định dạng dấu phẩy.
-function cleanAddress(raw) {
-    return (raw || "")
-        .split(",")
-        .map(s => s.replace(/\s+/g, " ").trim())
-        .filter(Boolean)
-        .join(", ");
+// Ghép các nhóm chữ số theo cỡ nhóm và dấu phân cách, giữ nguyên thứ tự.
+function groupDigits(d, sep, sizes) {
+    const out = [];
+    let i = 0;
+    for (const s of sizes) { out.push(d.slice(i, i + s)); i += s; }
+    if (i < d.length) out.push(d.slice(i)); // dư chữ số thì gộp vào nhóm cuối
+    return out.join(sep);
+}
+
+// Sinh biến thể trình bày SĐT để shipper đối chiếu. Không đổi chữ số.
+function generateVariants(raw) {
+    const d = (raw || "").replace(/\D/g, "");
+    if (!d) return [];
+
+    if (d.length !== 10) {
+        return [
+            `SĐT người nhận: ${d}`,
+            `Số liên hệ: ${groupDigits(d, " ", [3, 3])}`,
+            `Gọi khách: ${groupDigits(d, "-", [3, 3])}`,
+        ];
+    }
+
+    const variants = [];
+    const seen = new Set();
+    const push = s => { if (!seen.has(s)) { seen.add(s); variants.push(s); } };
+
+    // Nhãn mô tả đa dạng cho dòng "nhãn: số".
+    const labels = [
+        "SĐT người nhận", "Số liên hệ", "SĐT giao hàng", "Điện thoại người nhận",
+        "Số gọi khi giao", "Liên hệ khách nhận hàng", "Người nhận liên hệ", "SĐT nhận hàng",
+        "Gọi khách khi giao", "Số liên hệ khi giao", "Shipper gọi khách", "Khách nhận hàng",
+        "Người ký nhận", "Liên hệ giao nhận", "Số điện thoại giao hàng", "Gọi vào số",
+    ];
+    // Dấu phân cách.
+    const seps = [" ", "-", ".", "/", "_", ";", "//", " / ", "+", "~", "*", "|", ":", "..", "--", "__", "///", " - ", " . ", " /", "/ "];
+    // Cách chia nhóm chữ số (tổng = 10).
+    const numGroups = [[3, 3, 4], [4, 3, 3], [3, 4, 3], [3, 2, 2, 3], [2, 2, 2, 2, 2], [4, 4, 2], [3, 3, 2, 2], [2, 3, 3, 2], [5, 5], [4, 2, 4]];
+
+    let li = 0;
+    for (const sep of seps) {
+        for (const g of numGroups) {
+            push(`${labels[li++ % labels.length]}: ${groupDigits(d, sep, g)}`);
+        }
+    }
+
+    // Tiền tố chữ viết dính liền với số.
+    const prefixes = [
+        "giaohangsdt", "sdtnhanhang", "goivaosdt", "goikhigiaohang", "sdtnguoinhan",
+        "lienhekhach", "sdtgiaohang", "dienthoainguoinhan", "goikhach", "shippergoikhach",
+        "sdtnhan", "lienhe", "giaohang", "nhanhang", "dienthoai", "sodienthoai",
+    ];
+    const glueSeps = ["", "-", ".", "/", "_", ";", "//"];
+    for (const p of prefixes) {
+        for (const sep of glueSeps) {
+            push(`${p}${groupDigits(d, sep, [3, 3, 4])}`);
+        }
+    }
+
+    return variants;
 }
 
 function buildNote() {
     const name = document.getElementById("source_name").value.replace(/\s+/g, " ").trim();
-    const phone = formatPhone(document.getElementById("source_phone").value);
-    const address = cleanAddress(document.getElementById("source_address").value);
+    const rawPhone = document.getElementById("source_phone").value;
+    const phone = formatPhone(rawPhone);
 
-    if (!document.getElementById("source_phone").value.trim()) {
+    if (!rawPhone.trim()) {
         showToast("Vui lòng nhập số điện thoại!");
         return;
     }
@@ -38,11 +90,11 @@ function buildNote() {
     document.getElementById("res_name").value = name;
     document.getElementById("res_phone").value = phone;
 
-    // SĐT luôn ở dòng riêng dưới địa chỉ để shipper thấy ngay.
-    const lines = [];
-    if (address) lines.push(address);
-    lines.push(`SĐT: ${phone}`);
-    document.getElementById("res_full").value = lines.join("\n");
+    // Danh sách biến thể đánh số để shipper đối chiếu.
+    const variants = generateVariants(rawPhone);
+    document.getElementById("res_full").value = variants
+        .map((v, i) => `${i + 1}. ${v}`)
+        .join("\n");
 
     showToast("Đã tạo ghi chú!");
 }
@@ -66,9 +118,14 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") buildNote();
 });
 
-// Self-check nhanh cho logic định dạng.
+// Self-check nhanh cho logic định dạng và biến thể.
 (function selfCheck() {
     console.assert(formatPhone("0912345678") === "0912 345 678", "formatPhone 10 số");
     console.assert(formatPhone("+84912345678") === "0912 345 678", "formatPhone +84");
-    console.assert(cleanAddress("  33/11  Cống Trải , Tân Phú ") === "33/11 Cống Trải, Tân Phú", "cleanAddress");
+
+    const vs = generateVariants("0325567016");
+    console.assert(vs.length >= 10, "nhiều biến thể");
+    const digits = s => s.replace(/\D/g, "");
+    console.assert(vs.every(v => digits(v) === "0325567016"), "giữ nguyên chữ số & thứ tự");
+    console.assert(new Set(vs).size === vs.length, "không trùng biến thể");
 })();
