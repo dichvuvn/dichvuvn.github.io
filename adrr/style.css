@@ -54,8 +54,16 @@
             background: #f9f9f9;
             cursor: default;
         }
-        input.has-btn {
+        input.has-btn, textarea.has-btn {
             border-radius: var(--border-radius) 0 0 var(--border-radius);
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-family: inherit;
+            resize: vertical;
         }
         button.btn-copy {
             background: #f0f0f0;
