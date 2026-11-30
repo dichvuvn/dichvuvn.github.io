@@ -1,3 +1,15 @@
+// Gợi ý tên vui khi tạo ghi chú.
+const NAME_HINTS = [
+    "Hn á Ch à Chill nè",
+    "Chào anh chị Chill nè",
+    "Alo shipper Chill thôi",
+    "Giao lẹ giùm em nha",
+    "Nhận hàng vui vẻ nha",
+    "Chị ơi nhận hàng nha",
+    "Giao hàng mượt mà nha",
+    "Shipper ơi Chill nè",
+];
+
 function showToast(msg) {
     const t = document.getElementById("toast");
     t.textContent = msg;
@@ -90,11 +102,11 @@ function buildNote() {
     document.getElementById("res_name").value = name;
     document.getElementById("res_phone").value = phone;
 
-    // Danh sách biến thể đánh số để shipper đối chiếu.
+    // Mỗi lần hiện 1 biến thể ngẫu nhiên + gợi ý tên vui.
     const variants = generateVariants(rawPhone);
-    document.getElementById("res_full").value = variants
-        .map((v, i) => `${i + 1}. ${v}`)
-        .join("\n");
+    const pick = variants[Math.floor(Math.random() * variants.length)];
+    const ten = NAME_HINTS[Math.floor(Math.random() * NAME_HINTS.length)];
+    document.getElementById("res_full").value = `${pick}\nGợi ý tên: ${ten}`;
 
     showToast("Đã tạo ghi chú!");
 }
